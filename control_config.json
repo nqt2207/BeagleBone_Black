@@ -1,0 +1,248 @@
+{
+  "config_version": "1.0.0",
+  "config_name": "agriculture_iot_control",
+  "timezone": "Asia/Ho_Chi_Minh",
+
+  "system": {
+    "farm_id": 1,
+    "bbb_id": "BBB_01",
+    "mqtt": {
+      "local_host": "127.0.0.1",
+      "local_port": 1883,
+      "cloud_command_topic": "iot/BBB_01/command",
+      "cloud_telemetry_topic": "iot/BBB_01/telemetry",
+      "cloud_actuator_state_topic": "iot/BBB_01/actuator_state",
+      "qos": 1
+    },
+    "devices": {
+      "zone_nodes": [
+        "ESP32_NODE1",
+        "ESP32_NODE2"
+      ],
+      "tank_node": "ESP32_NODE3",
+      "farm_actuator_node": "ESP32_NODE4"
+    }
+  },
+
+  "global_safety": {
+    "safety_priority_over_manual": true,
+    "safety_priority_over_auto": true,
+    "unknown_sensor_means_unsafe": true,
+    "reject_invalid_commands": true,
+    "require_device_feedback": true,
+    "max_sensor_data_age_seconds": 30,
+    "device_heartbeat_timeout_seconds": 60,
+    "reconnect_requires_fresh_telemetry": true,
+    "manual_bypass_safety": false,
+    "boot_actuator_state": "OFF",
+    "on_controller_restart": {
+      "pump": "OFF",
+      "fan": "AUTO_IF_SENSOR_VALID",
+      "light": "OFF"
+    }
+  },
+
+  "tank": {
+    "enabled": true,
+    "source_device": "ESP32_NODE3",
+    "status_field": "tank_status",
+    "status_mapping": {
+      "0": "EMPTY",
+      "1": "AVAILABLE",
+      "null": "UNKNOWN"
+    },
+    "required_status_for_pump": 1,
+    "tank_data_timeout_seconds": 30,
+    "heartbeat_timeout_seconds": 60,
+    "allow_pump_when_empty": false,
+    "allow_pump_when_unknown": false,
+    "allow_pump_when_heartbeat_lost": false,
+    "allow_pump_when_data_stale": false
+  },
+
+  "pumps": {
+    "enabled": true,
+    "actuator_name": "pump1",
+    "nodes": {
+      "ESP32_NODE1": {
+        "zone_id": 1,
+        "auto_enabled": true,
+        "soil_sensor": "soil_moisture"
+      },
+      "ESP32_NODE2": {
+        "zone_id": 2,
+        "auto_enabled": true,
+        "soil_sensor": "soil_moisture"
+      }
+    },
+    "soil_moisture": {
+      "unit": "percent",
+      "calibration_required": false,
+      "auto_lock_until_calibrated": false,
+      "provisional_unit": "percent",
+      "turn_on_at_or_below": 35.0,
+      "turn_off_at_or_above": 50.0,
+      "hysteresis_band": [
+        35.0,
+        50.0
+      ],
+      "valid_range": [
+        0.0,
+        100.0
+      ],
+      "invalid_value_policy": "PUMP_OFF_AND_LOCK_AUTO"
+    },
+    "runtime_limits": {
+      "max_continuous_runtime_seconds": 300,
+      "minimum_off_time_seconds": 30,
+      "flow_detection_timeout_seconds": 10,
+      "flow_sensor_required": true,
+      "minimum_expected_flow_lpm": null,
+      "flow_failure_action": "PUMP_OFF_AND_LATCH_ALARM",
+      "max_daily_runtime_seconds": null
+    },
+    "safety_interlocks": {
+      "tank_must_be_available": true,
+      "tank_status_must_be_fresh": true,
+      "tank_heartbeat_must_be_online": true,
+      "soil_sensor_must_be_valid_for_auto": true,
+      "pump_feedback_required_for_running_state": true,
+      "reject_on_missing_tank_status": true,
+      "reject_on_stale_tank_status": true,
+      "reject_on_node3_heartbeat_loss": true,
+      "reject_on_zone_node_heartbeat_loss": true,
+      "manual_commands_obey_all_interlocks": true
+    },
+    "restart_policy": {
+      "after_power_loss": "OFF",
+      "after_bbb_reconnect": "REQUIRE_NEW_VALID_COMMAND",
+      "resume_previous_pump_state": false
+    }
+  },
+
+  "fan": {
+    "enabled": true,
+    "device": "ESP32_NODE4",
+    "actuator_name": "fan",
+    "auto_enabled": true,
+    "temperature": {
+      "sensor": "temperature",
+      "unit": "C",
+      "turn_on_at_or_above": 32.0,
+      "turn_off_at_or_below": 28.0,
+      "emergency_on_at_or_above": 38.0,
+      "valid_range": [
+        -10.0,
+        80.0
+      ],
+      "stale_data_timeout_seconds": 30
+    },
+    "humidity": {
+      "enabled": false,
+      "sensor": "humidity",
+      "unit": "percent",
+      "turn_on_at_or_above": 85.0,
+      "turn_off_at_or_below": 75.0,
+      "valid_range": [
+        0.0,
+        100.0
+      ]
+    },
+    "runtime_limits": {
+      "minimum_on_time_seconds": 120,
+      "minimum_off_time_seconds": 180
+    },
+    "sensor_failure": {
+      "action": "ALARM_AND_DISABLE_AUTO",
+      "do_not_force_fan_off_during_emergency": true
+    },
+    "restart_policy": {
+      "after_power_loss": "OFF",
+      "after_bbb_reconnect": "RECALCULATE_FROM_FRESH_SENSOR_DATA"
+    }
+  },
+
+  "light": {
+    "enabled": true,
+    "device": "ESP32_NODE4",
+    "actuator_name": "light",
+    "light_type": "normal",
+    "auto_enabled": true,
+    "sensor": "light",
+    "sensor_unit": "lux",
+    "turn_on_at_or_below": 25.0,
+    "turn_off_at_or_above": 55.0,
+    "hysteresis_band": [
+      300.0,
+      500.0
+    ],
+    "valid_range": [
+      0.0,
+      200000.0
+    ],
+    "schedule": {
+      "enabled": false,
+      "start_time": "06:00",
+      "end_time": "18:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "outside_schedule_action": "OFF",
+      "manual_override_outside_schedule_allowed": true
+    },
+    "sensor_failure": {
+      "action": "TURN_OFF_AND_DISABLE_AUTO"
+    },
+    "restart_policy": {
+      "after_power_loss": "OFF",
+      "after_bbb_reconnect": "RECALCULATE_FROM_FRESH_SENSOR_DATA"
+    }
+  },
+
+  "actuator_modes": {
+    "allowed_modes": [
+      "AUTO",
+      "MANUAL"
+    ],
+    "default_mode": "AUTO",
+    "safety_can_override_both_modes": true,
+    "manual_override_expires_seconds": null,
+    "command_timeout_seconds": 10,
+    "wait_for_feedback": true,
+    "feedback_timeout_seconds": 15
+  },
+
+  "storage": {
+    "base_dir": "/mnt/sdcard",
+    "config_file": "/mnt/sdcard/config/control_config.json",
+    "pump_state_file": "/mnt/sdcard/pump/pump_state.json",
+    "tank_state_file": "/mnt/sdcard/telemetry/node3_tank.json",
+    "heartbeat_file": "/mnt/sdcard/telemetry/heartbeat.json",
+    "actuator_state_file": "/mnt/sdcard/telemetry/actuator_state.json",
+    "actuator_history_file": "/mnt/sdcard/logs/actuator_history.jsonl",
+    "controller_log_file": "/mnt/sdcard/logs/controller.log",
+    "bridge_log_file": "/mnt/sdcard/logs/bridge.log"
+  },
+
+  "alarms": {
+    "pump_tank_empty": true,
+    "pump_tank_status_unknown": true,
+    "pump_tank_data_stale": true,
+    "pump_tank_heartbeat_lost": true,
+    "pump_no_flow": true,
+    "pump_max_runtime_exceeded": true,
+    "soil_sensor_invalid": true,
+    "fan_temperature_sensor_invalid": true,
+    "light_sensor_invalid": true,
+    "device_heartbeat_lost": true,
+    "actuator_feedback_timeout": true
+  },
+
+  "notes": [
+    "Pump AUTO is disabled until soil moisture sensor units and calibration are verified.",
+    "Soil moisture thresholds 35 and 50 percent are provisional and must not be applied to raw ADC values.",
+    "Tank status mapping: 0 = EMPTY, 1 = AVAILABLE, null = UNKNOWN.",
+    "Pump must remain OFF if tank status is EMPTY, UNKNOWN, stale, or Node3 heartbeat is lost.",
+    "Software interlocks do not replace independent hardware protection such as a hardwired low-water cutoff and correctly rated overcurrent protection.",
+    "Fan and light thresholds are initial commissioning values and should be tuned using measurements at the installed sensor locations.",
+    "Minimum expected flow and maximum daily pump runtime are not configured yet and require commissioning."
+  ]
+}
