@@ -80,8 +80,8 @@
       "calibration_required": false,
       "auto_lock_until_calibrated": false,
       "provisional_unit": "percent",
-      "turn_on_at_or_below": 35.0,
-      "turn_off_at_or_above": 50.0,
+      "turn_on_at_or_below": 30.0,
+      "turn_off_at_or_above": 45.0,
       "hysteresis_band": [
         35.0,
         50.0

@@ -1516,7 +1516,7 @@ def get_farm_light():
         return None
 
     # Lấy mức ánh sáng thấp nhất trong hai zone.
-    return min(values)
+    return sum(values) / len(values)
 
 def light_auto_control(client):
 
@@ -2744,7 +2744,7 @@ def main():
             CLOUD_PORT
         )
 
-        cloud_client.connect(
+        cloud_client.connect_async(
             CLOUD_HOST,
             CLOUD_PORT,
             keepalive=60
